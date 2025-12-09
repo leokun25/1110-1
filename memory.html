@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>神経衰弱</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --grid:#0b1220; --line:#334155; --text:#e5e7eb; --muted:#94a3b8; --accent:#22d3ee; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:14px; --ok:#22c55e; --danger:#ef4444; }
+    html, body { height:100%; margin:0; background:radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%); color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji"; }
+    .app { min-height:100%; display:grid; place-items:center; padding:24px; }
+    .card { width:min(92vw,720px); background:linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; }
+    .title { font-size:clamp(18px,3vw,22px); font-weight:700; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; }
+    button, a.btn { appearance:none; cursor:pointer; color:var(--text); background:#0b1220; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:8px 12px; font-size:14px; transition:transform .05s ease, background .2s ease, border-color .2s ease; text-decoration:none; display:inline-flex; align-items:center; }
+    button:hover, a.btn:hover { border-color:rgba(255,255,255,.16); }
+    button:active, a.btn:active { transform:translateY(1px); }
+    .board { background:var(--grid); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px; }
+    .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; width:min(86vw,520px); }
+    .tile { height:100px; display:grid; place-items:center; background:#0b1220; border:1px solid var(--line); border-radius:12px; font-size:36px; user-select:none; transition:transform .05s ease; }
+    .tile.revealed { background:#0a0f1c; }
+    .status { color:var(--muted); margin-top:8px; text-align:center; }
+    @media (max-width:480px){ .tile{ height:72px; font-size:28px; } }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23f472b6' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">神経衰弱（4×3）</div>
+        <div class="controls"><a class="btn" href="home.html">ホーム</a><button id="restart">リスタート</button></div>
+      </div>
+      <div class="board">
+        <div id="grid" class="grid" aria-label="カードグリッド"></div>
+        <div class="status">手数: <span id="moves">0</span> / クリアしたペア: <span id="pairs">0</span>/6</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const EMOJIS = ['🍎','🍋','🍇','🍓','🥝','🍑'];
+    const grid = document.getElementById('grid');
+    const movesEl = document.getElementById('moves');
+    const pairsEl = document.getElementById('pairs');
+    const restartBtn = document.getElementById('restart');
+    let cards=[], first=null, lock=false, moves=0, pairs=0;
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; } }
+    function setup(){
+      const values = [...EMOJIS, ...EMOJIS]; shuffle(values);
+      grid.innerHTML=''; cards=[]; first=null; lock=false; moves=0; pairs=0; movesEl.textContent='0'; pairsEl.textContent='0';
+      values.forEach((v,idx)=>{
+        const btn=document.createElement('button'); btn.className='tile'; btn.dataset.index=String(idx); btn.setAttribute('aria-label','カード'); btn.textContent='?';
+        btn.addEventListener('click', onFlip); grid.appendChild(btn);
+        cards.push({ value:v, revealed:false, matched:false, el:btn });
+      });
+    }
+    function onFlip(e){
+      if(lock) return; const i=Number(e.currentTarget.dataset.index); const c=cards[i];
+      if(c.matched||c.revealed) return; c.revealed=true; c.el.classList.add('revealed'); c.el.textContent=c.value;
+      if(first==null){ first=i; return; }
+      moves++; movesEl.textContent=String(moves);
+      const a=cards[first], b=c; if(a.value===b.value){ a.matched=b.matched=true; first=null; pairs++; pairsEl.textContent=String(pairs); return; }
+      lock=true; setTimeout(()=>{ a.revealed=b.revealed=false; a.el.classList.remove('revealed'); b.el.classList.remove('revealed'); a.el.textContent='?'; b.el.textContent='?'; first=null; lock=false; }, 650);
+    }
+    restartBtn.addEventListener('click', setup);
+    setup();
+  </script>
+</body>
+</html>
+
+
+
+

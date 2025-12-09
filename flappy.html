@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>フラッピー風</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --grid:#0b1220; --line:#334155; --text:#e5e7eb; --muted:#94a3b8; --accent:#22d3ee; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:14px; --ok:#22c55e; --danger:#ef4444; }
+    html, body { height:100%; margin:0; overflow:hidden; background:radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%); color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial; }
+    .app { min-height:100%; display:grid; place-items:center; padding:24px; }
+    .card { width:min(92vw,720px); background:linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; }
+    .title { font-size:clamp(18px,3vw,22px); font-weight:700; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; }
+    button, a.btn { appearance:none; cursor:pointer; color:var(--text); background:#0b1220; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:8px 12px; font-size:14px; transition:transform .05s ease, background .2s ease, border-color .2s ease; text-decoration:none; display:inline-flex; align-items:center; }
+    button:hover, a.btn:hover { border-color:rgba(255,255,255,.16); }
+    button:active, a.btn:active { transform:translateY(1px); }
+    .board-wrap { background:var(--grid); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:12px; display:grid; place-items:center; }
+    canvas { background:#0a0f1c; border-radius:8px; width:min(86vw,520px); height:auto; aspect-ratio:3/4; }
+    .muted { color:var(--muted); text-align:center; margin-top:8px; }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23e5e7eb' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">フラッピー風</div>
+        <div class="controls"><a class="btn" href="home.html">ホーム</a><button id="restart">リスタート</button></div>
+      </div>
+      <div class="board-wrap">
+        <canvas id="cv" width="360" height="480"></canvas>
+      </div>
+      <div class="muted">Space/クリックでジャンプ / スコア: <span id="score">0</span></div>
+    </div>
+  </div>
+
+  <script>
+    const cv=document.getElementById('cv'); const cx=cv.getContext('2d'); const restartBtn=document.getElementById('restart'); const scoreEl=document.getElementById('score');
+    const W=cv.width, H=cv.height; let bird, pipes, over, score, dist, pressed=false, spawnMeter=0;
+    const PIPE_W = 40, GAP = 120, MARGIN = 40, SPAWN_DIST = 220;
+    // 物理（落下を遅く、上昇を強く）
+    const GRAVITY = 0.30, THRUST = 0.75, VEL_UP_CAP = -8, VEL_DOWN_CAP = 5.5;
+    // 横スクロール（序盤ゆっくり→距離で加速）
+    const BASE_SPEED = 1.4, MAX_SPEED = 3.2, ACCEL_PER_PX = 0.0006;
+    function reset(){ bird={x:80, y:H/2, v:0}; pipes=[]; over=false; score=0; dist=0; pressed=false; spawnMeter=0; scoreEl.textContent='0'; spawnPipe(); }
+    function spawnPipe(){ const topMin=MARGIN, topMax=H - MARGIN - GAP; const top=topMin + Math.random()*Math.max(0, topMax - topMin); const x=W+PIPE_W; pipes.push({x, top, gap:GAP}); }
+    function step(){ if(over) return; 
+      // physics
+      bird.v += GRAVITY;
+      if (pressed) bird.v -= THRUST;
+      // clamp velocity
+      if (bird.v < VEL_UP_CAP) bird.v = VEL_UP_CAP;
+      if (bird.v > VEL_DOWN_CAP) bird.v = VEL_DOWN_CAP;
+      bird.y += bird.v;
+      if(bird.y<0||bird.y>H) over=true; 
+      // world scroll
+      const scrollSpeed = Math.min(MAX_SPEED, BASE_SPEED + dist * ACCEL_PER_PX);
+      pipes.forEach(p=>p.x-=scrollSpeed); pipes = pipes.filter(p=>p.x>-PIPE_W);
+      dist += scrollSpeed; score = Math.floor(dist/10); scoreEl.textContent = String(score);
+      // 距離ベースの生成で密度一定化
+      spawnMeter += scrollSpeed;
+      if (spawnMeter >= SPAWN_DIST) { spawnPipe(); spawnMeter = 0; }
+      // collide and score
+      pipes.forEach(p=>{ const inX = bird.x>p.x-10 && bird.x<p.x+PIPE_W+10; const inY = bird.y<p.top || bird.y>p.top+p.gap; if(inX && inY) over=true; }); }
+    function draw(){ cx.fillStyle='#0a0f1c'; cx.fillRect(0,0,W,H); // bird
+      cx.fillStyle='#22d3ee'; cx.beginPath(); cx.arc(bird.x,bird.y,10,0,Math.PI*2); cx.fill();
+      // pipes
+      pipes.forEach(p=>{ cx.fillStyle='#22c55e'; cx.fillRect(p.x,0,PIPE_W,p.top); cx.fillRect(p.x,p.top+p.gap,PIPE_W,H-(p.top+p.gap)); });
+    }
+    function loop(){ step(); draw(); if(!over) requestAnimationFrame(loop); }
+    // hold input
+    document.addEventListener('keydown', (e)=>{ if(e.key===' ') { e.preventDefault(); pressed=true; } });
+    document.addEventListener('keyup', (e)=>{ if(e.key===' ') { e.preventDefault(); pressed=false; } });
+    cv.addEventListener('pointerdown', ()=>{ pressed=true; });
+    window.addEventListener('pointerup', ()=>{ pressed=false; });
+    restartBtn.addEventListener('click', ()=>{ reset(); loop(); });
+    reset(); loop();
+  </script>
+</body>
+</html>
+
+
+
+

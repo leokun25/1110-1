@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ミニゲーム大全10＋</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --grid: #0b1220;
+      --line: #334155;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --accent-2: #f472b6;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    .app {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(96vw, 980px);
+      background: linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background:
+        radial-gradient(600px 600px at 20% 10%, rgba(34,211,238,.08), transparent 60%),
+        radial-gradient(500px 500px at 80% 30%, rgba(167,139,250,.08), transparent 60%),
+        radial-gradient(500px 500px at 50% 90%, rgba(244,114,182,.08), transparent 60%);
+      animation: float 16s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes float { from { transform: translate3d(-10px,-6px,0); } to { transform: translate3d(10px,6px,0); } }
+
+    .header { display: none; }
+    .hero { display: grid; gap: 8px; margin-bottom: 16px; }
+    .mega-title {
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 900;
+      letter-spacing: 0.3px;
+      line-height: 1.1;
+      background: linear-gradient(90deg, #22d3ee, #a78bfa, #f472b6);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 24px rgba(34,211,238,.25);
+    }
+    .subtitle { color: var(--muted); font-size: 14px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .game {
+      background: var(--grid);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      transition: transform .12s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .game:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.12); box-shadow: 0 8px 24px rgba(34,211,238,.15); }
+
+    .game .name { font-weight: 800; letter-spacing: .2px; }
+    .game .name::before {
+      content: attr(data-icon);
+      display: inline-grid; place-items: center;
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(34,211,238,.2), rgba(167,139,250,.2));
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+      margin-right: 10px; font-size: 22px; vertical-align: middle;
+    }
+    .game .desc { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+    .actions { display: flex; gap: 8px; }
+
+    a.btn {
+      appearance: none;
+      text-decoration: none;
+      cursor: pointer;
+      color: var(--text);
+      background: #0b1220;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    a.btn:hover { border-color: rgba(255,255,255,.16); }
+    a.btn:active { transform: translateY(1px); }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.03);
+      color: var(--muted);
+      margin-left: 8px;
+    }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: 1fr; }
+      .game { grid-template-columns: 1fr; }
+      .actions { justify-content: flex-end; }
+    }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23f472b6' d='M40 40h16v16H40z'/%3E%3Cpath fill='%23e5e7eb' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="hero">
+        <div class="mega-title">ミニゲーム大全10＋</div>
+        <div class="subtitle">軽快で楽しいブラウザミニゲーム集。好きなタイトルを選んで今すぐプレイ。</div>
+      </div>
+
+      <div class="grid">
+        <div class="game">
+          <div>
+            <div class="name" data-icon="⭕️">三目並べ（Tic-Tac-Toe）<span class="badge">AI対戦</span></div>
+            <div class="desc">負けないミニマックスAI搭載。先手を選んで対戦できます。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="tictactoe.html" aria-label="三目並べを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🧱">テトリス<span class="badge">クラシック</span></div>
+            <div class="desc">7バッグ、レベルアップ、次ピース表示などを実装したテトリス。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="tetris.html" aria-label="テトリスを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="✊">じゃんけん</div>
+            <div class="desc">グー・チョキ・パーで対戦。勝敗とスコアを記録します。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="rps.html" aria-label="じゃんけんを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="⚡️">反射神経テスト</div>
+            <div class="desc">色が緑になったら即クリック。ベストタイムを更新しよう。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="reaction.html" aria-label="反射神経テストを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🔢">数当て (1〜100)</div>
+            <div class="desc">高い/低いのヒントで数を当てるシンプルなゲーム。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="guess.html" aria-label="数当てを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🧠">神経衰弱</div>
+            <div class="desc">絵柄のペアを見つけよう。手数を少なくクリア！</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="memory.html" aria-label="神経衰弱を起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🐍">スネーク</div>
+            <div class="desc">自分の体や壁に当たらないように餌を食べよう。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="snake.html" aria-label="スネークを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🧊">ブロック崩し</div>
+            <div class="desc">パドルでボールを打ち返し、全ブロックを破壊しよう。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="breakout.html" aria-label="ブロック崩しを起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🐦">フラッピー風</div>
+            <div class="desc">障害物の間を通り抜けてスコアを伸ばそう。</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="flappy.html" aria-label="フラッピー風を起動">起動</a>
+          </div>
+        </div>
+
+        <div class="game">
+          <div>
+            <div class="name" data-icon="🔨">モグラ叩き</div>
+            <div class="desc">出てくるモグラを素早くクリック。制限時間20秒！</div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="whack.html" aria-label="モグラ叩きを起動">起動</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+
+
+
+

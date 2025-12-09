@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>モグラ叩き</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --grid:#0b1220; --line:#334155; --text:#e5e7eb; --muted:#94a3b8; --accent:#22d3ee; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:14px; --ok:#22c55e; --danger:#ef4444; }
+    html, body { height:100%; margin:0; background:radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%); color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial; }
+    .app { min-height:100%; display:grid; place-items:center; padding:24px; }
+    .card { width:min(92vw,720px); background:linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; }
+    .title { font-size:clamp(18px,3vw,22px); font-weight:700; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; }
+    button, a.btn { appearance:none; cursor:pointer; color:var(--text); background:#0b1220; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:8px 12px; font-size:14px; transition:transform .05s ease, background .2s ease, border-color .2s ease; text-decoration:none; display:inline-flex; align-items:center; }
+    button:hover, a.btn:hover { border-color:rgba(255,255,255,.16); }
+    button:active, a.btn:active { transform:translateY(1px); }
+    .board { background:var(--grid); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px; position:relative; cursor:none; }
+    .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; width:min(86vw,520px); }
+    .hole { height:110px; background:#0b1220; border:1px solid var(--line); border-radius:12px; display:grid; place-items:center; position:relative; overflow:hidden; }
+    .mole { position:absolute; bottom:-100%; transition:bottom .15s ease; font-size:36px; }
+    .hole.up .mole { bottom:14px; }
+    .muted { color:var(--muted); text-align:center; margin-top:8px; }
+    .hammer { position:absolute; left:0; top:0; transform:translate(-50%, -30%) rotate(-20deg); font-size:42px; pointer-events:none; user-select:none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.4)); transition: transform .06s ease; z-index: 10; display:none; }
+    .hammer.hit { transform:translate(-50%, -30%) rotate(10deg) scale(0.98); }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23f472b6' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">モグラ叩き</div>
+        <div class="controls"><a class="btn" href="home.html">ホーム</a><button id="start">スタート</button></div>
+      </div>
+      <div class="board">
+        <div id="hammer" class="hammer">🔨</div>
+        <div id="grid" class="grid"></div>
+        <div class="muted">制限時間: 20秒 / スコア: <span id="score">0</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const grid=document.getElementById('grid'); const startBtn=document.getElementById('start'); const scoreEl=document.getElementById('score');
+    const hammer=document.getElementById('hammer'); const board=document.querySelector('.board');
+    let holes=[], score=0, timer=null, upTimer=null, timeLeft=0;
+    function setup(){ grid.innerHTML=''; holes=[]; for(let i=0;i<9;i++){ const d=document.createElement('div'); d.className='hole'; const m=document.createElement('div'); m.className='mole'; m.textContent='🐹'; d.appendChild(m); d.addEventListener('click', ()=>{ if(d.classList.contains('up')){ score++; scoreEl.textContent=String(score); d.classList.remove('up'); } }); grid.appendChild(d); holes.push(d); } }
+    function randomHole(){ return holes[(Math.random()*holes.length)|0]; }
+    function pop(){ if(timeLeft<=0) return; const h=randomHole(); h.classList.add('up'); setTimeout(()=>h.classList.remove('up'), 600 + (Math.random()*400|0)); upTimer=setTimeout(pop, 350 + (Math.random()*350|0)); }
+    function start(){ if(timer) clearInterval(timer); if(upTimer) clearTimeout(upTimer); score=0; scoreEl.textContent='0'; timeLeft=20; timer=setInterval(()=>{ timeLeft--; if(timeLeft<=0){ clearInterval(timer); timer=null; clearTimeout(upTimer); upTimer=null; } }, 1000); pop(); }
+    startBtn.addEventListener('click', start);
+    setup();
+    // hammer cursor
+    board.addEventListener('mouseenter', ()=>{ hammer.style.display='block'; });
+    board.addEventListener('mouseleave', ()=>{ hammer.style.display='none'; });
+    board.addEventListener('pointermove', (e)=>{
+      const rect=board.getBoundingClientRect(); const x=e.clientX-rect.left; const y=e.clientY-rect.top;
+      hammer.style.transform = `translate(${x}px, ${y}px) rotate(-20deg)`;
+    });
+    board.addEventListener('pointerdown', ()=>{ hammer.classList.add('hit'); setTimeout(()=>hammer.classList.remove('hit'), 90); });
+  </script>
+</body>
+</html>
+
+
+
+

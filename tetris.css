@@ -1,0 +1,173 @@
+:root {
+  --bg: #0f172a;
+  --panel: #111827;
+  --grid: #0b1220;
+  --line: #334155;
+  --text: #e5e7eb;
+  --muted: #94a3b8;
+  --accent: #22d3ee;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+  --radius: 14px;
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+.app {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(96vw, 980px);
+  background: linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 18px 18px 20px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.title {
+  font-size: clamp(18px, 3vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button, a.btn {
+  appearance: none;
+  cursor: pointer;
+  color: var(--text);
+  background: #0b1220;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  transition: transform .05s ease, background .2s ease, border-color .2s ease;
+}
+a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+button:hover, a.btn:hover { border-color: rgba(255,255,255,.16); }
+button:active, a.btn:active { transform: translateY(1px); }
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 16px;
+}
+
+.board-wrap {
+  background: #0b1220;
+  border: 1px solid rgba(255,255,白0.06);
+  border-radius: 16px;
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+canvas {
+  background: #0a0f1c;
+  border-radius: 8px;
+  display: block;
+  width: min(80vw, 480px);
+  aspect-ratio: 1 / 2; /* 幅:高さ = 1:2 */
+  height: auto;
+  max-height: 70vh; /* 画面の70%以内に収める */
+}
+
+.panel {
+  min-width: 220px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  padding: 12px;
+  height: fit-content;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  align-items: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.stat .val { color: var(--text); font-weight: 700; font-size: 16px; }
+
+.next {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255,255,255,.1);
+}
+#nextCanvas {
+  background: #0a0f1c;
+  border-radius: 8px;
+  width: 120px;
+  height: 120px;
+  display: block;
+  margin-top: 8px;
+}
+
+.help {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,.35);
+  border-radius: 12px;
+  text-align: center;
+}
+.overlay.show { display: flex; }
+.overlay .msg {
+  background: rgba(17,24,39,.9);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+}
+.overlay .msg .title { font-size: 18px; font-weight: 800; margin-bottom: 6px; }
+.overlay .msg .sub { font-size: 13px; color: var(--muted); }
+
+@media (max-width: 800px) {
+  .layout { grid-template-columns: 1fr; }
+  .panel { order: -1; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; }
+  .panel .group { padding: 8px; border: 1px solid rgba(255,255,255,.06); border-radius: 10px; }
+  .panel .controls { grid-column: span 3; }
+  #nextCanvas { margin-left: auto; margin-right: auto; }
+}
+
+

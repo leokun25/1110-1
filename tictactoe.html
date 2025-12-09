@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>三目並べ（AI 対戦）</title>
+  <style>
+    :root {
+      --bg: #0f172a;          /* slate-900 */
+      --panel: #111827;       /* gray-900 */
+      --grid: #1f2937;        /* gray-800 */
+      --line: #334155;        /* slate-700 */
+      --text: #e5e7eb;        /* gray-200 */
+      --muted: #94a3b8;       /* slate-400 */
+      --accent: #22d3ee;      /* cyan-400 */
+      --accent-2: #f472b6;    /* pink-400 */
+      --danger: #ef4444;      /* red-500 */
+      --ok: #22c55e;          /* green-500 */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    .app {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(92vw, 720px);
+      background: linear-gradient(160deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 20px 20px 24px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: clamp(18px, 3vw, 22px);
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button, select {
+      appearance: none;
+      cursor: pointer;
+      color: var(--text);
+      background: #0b1220;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 14px;
+      transition: transform .05s ease, background .2s ease, border-color .2s ease;
+    }
+    button:hover, select:hover { border-color: rgba(255,255,255,.16); }
+    button:active { transform: translateY(1px); }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .board-wrap {
+      background: var(--grid);
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      width: min(86vw, 520px);
+      aspect-ratio: 1/1;
+    }
+
+    .cell {
+      display: grid;
+      place-items: center;
+      background: #0b1220;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: clamp(36px, 10vw, 72px);
+      letter-spacing: 1px;
+      user-select: none;
+      transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .05s ease;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.35);
+    }
+    .cell:hover { border-color: rgba(255,255,255,.2); }
+    .cell:active { transform: translateY(1px); }
+    .cell.X { color: var(--accent); text-shadow: 0 0 12px rgba(34,211,238,.35); }
+    .cell.O { color: var(--accent-2); text-shadow: 0 0 12px rgba(244,114,182,.35); }
+    .cell.win { box-shadow: 0 0 0 2px rgba(255,255,255,.06), 0 6px 24px rgba(34,211,238,.15) inset; }
+    .cell.disabled { pointer-events: none; opacity: .6; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 420px) {
+      .controls { width: 100%; }
+      .footer { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23f472b6' d='M40 40h16v16H40z'/%3E%3Cpath fill='%23e5e7eb' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">三目並べ（Tic-Tac-Toe）</div>
+        <div class="controls">
+          <button id="homeBtn">ホーム</button>
+          <select id="gameSelect" aria-label="ゲーム選択">
+            <option value="tictactoe">三目並べ</option>
+            <option value="tetris">テトリス</option>
+          </select>
+          <select id="firstPlayer">
+            <option value="human">先手: あなた（X）</option>
+            <option value="ai">先手: AI（O）</option>
+          </select>
+          <button id="restartBtn">リスタート</button>
+        </div>
+      </div>
+
+      <div class="status">
+        <span id="statusText">読み込み中…</span>
+      </div>
+
+      <div class="board-wrap">
+        <div id="board" class="board" role="grid" aria-label="三目並べの盤面"></div>
+      </div>
+
+      <div class="footer">
+        <div>勝利条件: 縦・横・斜めに同じ印を3つ揃える</div>
+        <div>AI: ミニマックス法（負けない）</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 盤面は 0..8 の9マス配列。'X' が人間、'O' が AI。
+    const WIN_LINES = [
+      [0,1,2],[3,4,5],[6,7,8], // rows
+      [0,3,6],[1,4,7],[2,5,8], // cols
+      [0,4,8],[2,4,6]          // diagonals
+    ];
+
+    const boardEl = document.getElementById('board');
+    const statusTextEl = document.getElementById('statusText');
+    const restartBtn = document.getElementById('restartBtn');
+    const homeBtn = document.getElementById('homeBtn');
+    const firstPlayerSelect = document.getElementById('firstPlayer');
+    const gameSelect = document.getElementById('gameSelect');
+
+    let board = Array(9).fill(null);
+    let human = 'X';
+    let ai = 'O';
+    let currentPlayer = 'X';
+    let isGameOver = false;
+    let aiThinking = false;
+
+    function renderBoard(highlight = []) {
+      boardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('button');
+        cell.className = 'cell';
+        cell.setAttribute('role', 'gridcell');
+        cell.setAttribute('aria-label', `マス ${i+1}`);
+        cell.dataset.index = String(i);
+        const v = board[i];
+        if (v) {
+          cell.textContent = v;
+          cell.classList.add(v);
+        } else {
+          cell.textContent = '';
+        }
+        if (highlight.includes(i)) cell.classList.add('win');
+        if (isGameOver || aiThinking || currentPlayer !== human || v) cell.classList.add('disabled');
+        cell.addEventListener('click', onCellClick);
+        boardEl.appendChild(cell);
+      }
+    }
+
+    function onCellClick(e) {
+      const index = Number(e.currentTarget.dataset.index);
+      if (isGameOver || aiThinking) return;
+      if (currentPlayer !== human) return;
+      if (board[index]) return;
+      board[index] = human;
+      const state = evaluate(board);
+      if (state.done) {
+        endGame(state);
+        return;
+      }
+      currentPlayer = ai;
+      updateStatus();
+      renderBoard();
+      queueAiMove();
+    }
+
+    function queueAiMove() {
+      aiThinking = true;
+      updateStatus();
+      renderBoard();
+      setTimeout(() => {
+        const move = bestAIMove(board);
+        if (move != null) board[move] = ai;
+        const state = evaluate(board);
+        if (state.done) {
+          aiThinking = false;
+          endGame(state);
+          return;
+        }
+        currentPlayer = human;
+        aiThinking = false;
+        updateStatus();
+        renderBoard();
+      }, 260);
+    }
+
+    function evaluate(b) {
+      for (const [a, c, d] of WIN_LINES) {
+        if (b[a] && b[a] === b[c] && b[c] === b[d]) {
+          return { done: true, winner: b[a], line: [a, c, d] };
+        }
+      }
+      if (b.every(v => v)) return { done: true, winner: 'draw', line: [] };
+      return { done: false };
+    }
+
+    // ミニマックス（完全読み）。深さを用いて最短勝利/最長敗北を選好。
+    function bestAIMove(b) {
+      let best = { score: -Infinity, move: null };
+      for (let i = 0; i < 9; i++) {
+        if (b[i]) continue;
+        b[i] = ai;
+        const score = minimax(b, false, 0);
+        b[i] = null;
+        if (score > best.score) best = { score, move: i };
+      }
+      return best.move;
+    }
+
+    function minimax(b, isMaximizing, depth) {
+      const res = evaluate(b);
+      if (res.done) {
+        if (res.winner === ai) return 10 - depth;
+        if (res.winner === human) return depth - 10;
+        return 0;
+      }
+
+      if (isMaximizing) {
+        let best = -Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = ai;
+          best = Math.max(best, minimax(b, false, depth + 1));
+          b[i] = null;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+          if (b[i]) continue;
+          b[i] = human;
+          best = Math.min(best, minimax(b, true, depth + 1));
+          b[i] = null;
+        }
+        return best;
+      }
+    }
+
+    function endGame(state) {
+      isGameOver = true;
+      const { winner, line } = state;
+      let text;
+      if (winner === 'draw') {
+        text = '引き分け！';
+      } else if (winner === human) {
+        text = 'あなたの勝ち！';
+      } else {
+        text = 'AIの勝ち！';
+      }
+      statusTextEl.textContent = text;
+      renderBoard(line || []);
+    }
+
+    function updateStatus() {
+      if (isGameOver) return;
+      if (aiThinking) {
+        statusTextEl.textContent = 'AIが思考中…';
+      } else if (currentPlayer === human) {
+        statusTextEl.textContent = 'あなたの番（X）';
+      } else {
+        statusTextEl.textContent = 'AIの番（O）';
+      }
+    }
+
+    function resetGame({ aiStarts } = { aiStarts: false }) {
+      board = Array(9).fill(null);
+      isGameOver = false;
+      aiThinking = false;
+      currentPlayer = aiStarts ? ai : human;
+      updateStatus();
+      renderBoard();
+      if (aiStarts) queueAiMove();
+    }
+
+    restartBtn.addEventListener('click', () => {
+      const aiStarts = firstPlayerSelect.value === 'ai';
+      resetGame({ aiStarts });
+    });
+
+    firstPlayerSelect.addEventListener('change', () => {
+      const aiStarts = firstPlayerSelect.value === 'ai';
+      resetGame({ aiStarts });
+    });
+
+    // ゲーム切り替え
+    gameSelect.value = 'tictactoe';
+    gameSelect.addEventListener('change', () => {
+      if (gameSelect.value === 'tetris') {
+        window.location.href = 'tetris.html';
+      }
+    });
+
+    homeBtn.addEventListener('click', () => { window.location.href = 'index.html'; });
+
+    // 初期化
+    (function init() {
+      // セルを初期生成（初回レンダリングで上書き）
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('button');
+        cell.className = 'cell disabled';
+        cell.dataset.index = String(i);
+        cell.addEventListener('click', onCellClick);
+        boardEl.appendChild(cell);
+      }
+      const aiStarts = firstPlayerSelect.value === 'ai';
+      resetGame({ aiStarts });
+    })();
+  </script>
+</body>
+</html>
+

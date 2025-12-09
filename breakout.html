@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ブロック崩し</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#111827; --grid:#0b1220; --line:#334155; --text:#e5e7eb; --muted:#94a3b8; --accent:#22d3ee; --shadow:0 10px 30px rgba(0,0,0,.35); --radius:14px; }
+    html, body { height:100%; margin:0; overflow:hidden; background:radial-gradient(1200px 800px at 10% 10%, #0b1220 0%, #0f172a 45%, #0b1220 100%); color:var(--text); font-family:ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Ubuntu, Cantarell, Helvetica Neue, Arial; }
+    .app { min-height:100%; display:grid; place-items:center; padding:24px; }
+    .card { width:min(92vw,720px); background:linear-gradient(160deg, rgba(255,255,255,.03), rgba(255,255,255,.01)); border:1px solid rgba(255,255,255,.06); border-radius:var(--radius); box-shadow:var(--shadow); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); padding:20px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; }
+    .title { font-size:clamp(18px,3vw,22px); font-weight:700; }
+    .controls { display:flex; gap:8px; flex-wrap:wrap; }
+    button, a.btn { appearance:none; cursor:pointer; color:var(--text); background:#0b1220; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:8px 12px; font-size:14px; transition:transform .05s ease, background .2s ease, border-color .2s ease; text-decoration:none; display:inline-flex; align-items:center; }
+    button:hover, a.btn:hover { border-color:rgba(255,255,255,.16); }
+    button:active, a.btn:active { transform:translateY(1px); }
+    .board-wrap { background:var(--grid); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:12px; display:grid; place-items:center; }
+    canvas { background:#0a0f1c; border-radius:8px; width:min(86vw,520px); height:auto; aspect-ratio:4/3; }
+  </style>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%2322d3ee' d='M8 8h16v16H8z'/%3E%3Cpath fill='%23f472b6' d='M24 24h16v16H24z'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app">
+    <div class="card">
+      <div class="header">
+        <div class="title">ブロック崩し</div>
+        <div class="controls"><a class="btn" href="home.html">ホーム</a><button id="restart">リスタート</button></div>
+      </div>
+      <div class="board-wrap">
+        <canvas id="cv" width="480" height="360"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const cv=document.getElementById('cv'); const cx=cv.getContext('2d'); const restartBtn=document.getElementById('restart');
+    const W=cv.width, H=cv.height; const PADDLE={ w:80, h:12, x:(W-80)/2, y:H-24, s:6};
+    const BALL={ x:W/2, y:H/2, r:6, vx:3, vy:-3};
+    const COLS=8, ROWS=5, BW= W/ COLS, BH=20; let bricks=[]; let left=false, right=false, over=false;
+    function reset(){ bricks=[]; for(let y=0;y<ROWS;y++){ for(let x=0;x<COLS;x++){ bricks.push({x,y,alive:true}); } } PADDLE.x=(W-PADDLE.w)/2; BALL.x=W/2; BALL.y=H/2; BALL.vx=3; BALL.vy=-3; over=false; }
+    function draw(){ cx.fillStyle='#0a0f1c'; cx.fillRect(0,0,W,H);
+      // bricks
+      bricks.forEach(b=>{ if(!b.alive) return; cx.fillStyle=`hsl(${(b.x*40+b.y*20)%360} 80% 60%)`; cx.fillRect(b.x*BW+2,b.y*(BH+6)+2,BW-4,BH); });
+      // paddle
+      cx.fillStyle='#e5e7eb'; cx.fillRect(PADDLE.x, PADDLE.y, PADDLE.w, PADDLE.h);
+      // ball
+      cx.fillStyle='#22d3ee'; cx.beginPath(); cx.arc(BALL.x,BALL.y,BALL.r,0,Math.PI*2); cx.fill();
+    }
+    function step(){ if(over) return; if(left) PADDLE.x=Math.max(0,PADDLE.x-PADDLE.s); if(right) PADDLE.x=Math.min(W-PADDLE.w,PADDLE.x+PADDLE.s);
+      BALL.x+=BALL.vx; BALL.y+=BALL.vy;
+      if(BALL.x<BALL.r||BALL.x>W-BALL.r) BALL.vx*=-1; if(BALL.y<BALL.r) BALL.vy*=-1; if(BALL.y>H+BALL.r){ over=true; }
+      // paddle collide
+      if(BALL.y+BALL.r>=PADDLE.y && BALL.x>=PADDLE.x && BALL.x<=PADDLE.x+PADDLE.w && BALL.vy>0){ BALL.vy*=-1; const hit=(BALL.x-(PADDLE.x+PADDLE.w/2))/(PADDLE.w/2); BALL.vx=hit*4; }
+      // bricks collide
+      bricks.forEach(b=>{
+        if(!b.alive) return; const x=b.x*BW, y=b.y*(BH+6), w=BW, h=BH; if(BALL.x> x && BALL.x< x+w && BALL.y>y && BALL.y< y+h){ b.alive=false; BALL.vy*=-1; }
+      });
+      if(bricks.every(b=>!b.alive)) over=true;
+    }
+    function loop(){ step(); draw(); if(!over) requestAnimationFrame(loop); }
+    document.addEventListener('keydown', (e)=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); } if(e.key==='ArrowLeft') left=true; if(e.key==='ArrowRight') right=true; });
+    document.addEventListener('keyup', (e)=>{ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); } if(e.key==='ArrowLeft') left=false; if(e.key==='ArrowRight') right=false; });
+    restartBtn.addEventListener('click', ()=>{ reset(); loop(); });
+    reset(); loop();
+  </script>
+</body>
+</html>
+
+
+
+
